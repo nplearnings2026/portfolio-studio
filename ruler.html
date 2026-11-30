@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Inch Ruler</title>
+<title>Inch Ruler v2</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -15,6 +15,7 @@
   --steel-edge: #b4bcc1;
   --tick: #1f2429;
   --accent: #c2410c;
+  --inch: #b91c1c;
   --danger: #b42318;
   --m1: #c2410c; --m2: #1d5fb8; --m3: #0f7a5a; --m4: #8a3ab9; --m5: #a16207; --m6: #be185d;
   --f-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
@@ -24,14 +25,14 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #15181b; --panel: #1d2125; --fg: #e6eaed; --muted: #95a1a9; --line: #2f353b;
-    --steel: #2b3136; --steel-edge: #3d454c; --tick: #e3e8ec; --accent: #fb923c; --danger: #f87171;
+    --steel: #2b3136; --steel-edge: #3d454c; --tick: #e3e8ec; --accent: #fb923c; --inch: #fca5a5; --danger: #f87171;
     --m1: #fb923c; --m2: #60a5fa; --m3: #34d399; --m4: #c084fc; --m5: #facc15; --m6: #f472b6;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #15181b; --panel: #1d2125; --fg: #e6eaed; --muted: #95a1a9; --line: #2f353b;
-  --steel: #2b3136; --steel-edge: #3d454c; --tick: #e3e8ec; --accent: #fb923c; --danger: #f87171;
+  --steel: #2b3136; --steel-edge: #3d454c; --tick: #e3e8ec; --accent: #fb923c; --inch: #fca5a5; --danger: #f87171;
   --m1: #fb923c; --m2: #60a5fa; --m3: #34d399; --m4: #c084fc; --m5: #facc15; --m6: #f472b6;
   color-scheme: dark;
 }
@@ -99,6 +100,13 @@ svg .tk { stroke: var(--tick); stroke-width: 1; shape-rendering: crispEdges; }
 svg .tl { fill: var(--tick); font: 600 14px var(--f-mono); }
 svg .tf { fill: var(--tick); font: 500 9.5px var(--f-mono); }
 svg .fb { stroke: var(--tick); stroke-width: .9; }
+svg .tk-q { stroke-width: 2; }
+svg .tk-in { stroke: var(--inch); stroke-width: 2.5; }
+svg .tl { fill: var(--inch); font-weight: 800; font-size: 15px; }
+svg .tf.b { font-weight: 800; font-size: 10.5px; }
+svg .fb.b { stroke-width: 1.5; }
+svg .tm { fill: var(--tick); font: 600 10.5px var(--f-mono); }
+svg .tm5 { font-size: 9px; font-weight: 500; fill: var(--muted); }
 svg .ut { fill: var(--muted); font: 600 11px var(--f-display); letter-spacing: .12em; }
 svg .mid { stroke: var(--steel-edge); stroke-dasharray: 2 3; }
 svg .hover { stroke: var(--muted); stroke-dasharray: 3 3; pointer-events: none; }
@@ -180,6 +188,30 @@ button, select, input, .rule-scroll svg { touch-action: manipulation; -webkit-ta
   td:last-child { grid-column: 1 / -1; display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
   td.empty { grid-column: 1 / -1; }
 }
+.chart {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px;
+  display: flex; flex-direction: column; gap: 14px;
+}
+.chart-head { display: flex; justify-content: space-between; align-items: center; gap: 10px 16px; flex-wrap: wrap; }
+.chart h2 { font-family: var(--f-display); font-weight: 600; font-size: 1.3rem; text-transform: uppercase; letter-spacing: .04em; margin: 0; }
+.lookup { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.lookup .eyebrow { flex-basis: 100%; }
+#lookup { width: 18ch; max-width: 100%; }
+.lookup-out { margin: 0; color: var(--muted); font: 400 .9rem var(--f-mono); font-variant-numeric: tabular-nums; flex: 1 1 220px; min-width: 0; }
+.lookup-out b { color: var(--fg); font-weight: 600; }
+.cgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; align-items: start; }
+.cblock { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.chead, .crow { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 8px; padding: 6px 12px; align-items: baseline; }
+.chead { background: var(--bg); border-bottom: 1px solid var(--line); font: 600 .72rem var(--f-display); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.crow { font: 400 .92rem var(--f-mono); font-variant-numeric: tabular-nums; }
+.crow + .crow { border-top: 1px solid var(--line); }
+.crow .cd, .crow .cm, .chead span + span { text-align: right; }
+.crow .cm { color: var(--muted); }
+.crow.q .cf { font-weight: 800; }
+.crow.w .cf { color: var(--inch); font-weight: 800; }
+.crow.hit { background: var(--accent); }
+.crow.hit span, .crow.hit .cf { color: #fff; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .mobile-only { display: none; }
 @media (max-width: 640px) {
   .list { display: none; }
@@ -192,8 +224,9 @@ button, select, input, .rule-scroll svg { touch-action: manipulation; -webkit-ta
 </style>
 
 <div class="wrap">
-  <header>
+  <header class="top">
     <h1>Inch Ruler</h1>
+    <button class="btn ghost" type="button" id="clear-top" title="Remove all markers and reset the calculator">Clear</button>
   </header>
 
   <form class="controls" id="form" autocomplete="off">
@@ -230,7 +263,6 @@ button, select, input, .rule-scroll svg { touch-action: manipulation; -webkit-ta
   <section class="rule-frame" aria-label="Ruler">
     <div class="rule-scroll" id="scroll"><svg id="svg" role="img" aria-label="Ruler with markers"></svg></div>
     <div class="readout" id="readout"><span id="hint">Point at the rule to read a position. Click to add a marker.</span></div>
-    <div class="mobile-only rule-actions"><button class="btn ghost" type="button" id="clear2">Clear markers</button></div>
   </section>
 
   <section class="calc" aria-labelledby="calc-h">
@@ -252,11 +284,27 @@ button, select, input, .rule-scroll svg { touch-action: manipulation; -webkit-ta
     <div class="keypad" id="keypad" aria-label="Calculator keys"></div>
   </section>
 
+  <section class="chart" aria-labelledby="chart-h">
+    <div class="chart-head">
+      <h2 id="chart-h">Decimal ↔ fraction chart</h2>
+      <div class="seg" role="group" aria-label="Chart precision">
+        <button type="button" data-den="16" aria-pressed="true">1/16</button>
+        <button type="button" data-den="32" aria-pressed="false">1/32</button>
+        <button type="button" data-den="64" aria-pressed="false">1/64</button>
+      </div>
+    </div>
+    <div class="lookup">
+      <label class="eyebrow" for="lookup">Find a decimal</label>
+      <input type="text" id="lookup" inputmode="decimal" placeholder="e.g. 0.62 or 15.9mm" autocomplete="off" aria-describedby="lookup-out">
+      <p class="lookup-out" id="lookup-out" aria-live="polite">Type a decimal inch (or mm) to find the nearest fraction.</p>
+    </div>
+    <div class="cgrid" id="cgrid"></div>
+  </section>
+
   <section class="list">
     <div class="list-head">
       <h2>Markers</h2>
       <span class="note" id="note"></span>
-      <button class="btn ghost" type="button" id="clear">Clear all</button>
     </div>
     <div class="table-wrap">
       <table>
@@ -391,7 +439,7 @@ button, select, input, .rule-scroll svg { touch-action: manipulation; -webkit-ta
       return { m, x, text, w, left, r };
     });
     const bandH = Math.max(1, rows.length) * 26 + 6;
-    const top = bandH, H_R = 92, bot = top + H_R, H = bot + 6;
+    const top = bandH, H_R = 120, bot = top + H_R, H = bot + 6;
     geo = { top, bot, s, L };
 
     svg.innerHTML = "";
@@ -414,7 +462,8 @@ button, select, input, .rule-scroll svg { touch-action: manipulation; -webkit-ta
       if (j % 4 && px16 * 2 < 3) continue;
       if (j % 8 && px16 * 4 < 3) continue;
       const x = Math.round(PAD + (j / 16) * MM_PER_IN * s) + 0.5;
-      el("line", { class: "tk", x1: x, x2: x, y1: top, y2: top + len });
+      const tkc = j % 16 === 0 ? "tk tk-in" : j % 4 === 0 ? "tk tk-q" : "tk";
+      el("line", { class: tkc, x1: x, x2: x, y1: top, y2: top + len });
       if (j % 16 === 0) {
         const inch = j / 16;
         if (inch && inch % inStep === 0) el("text", { class: "tl", x, y: top + len + 17, "text-anchor": "middle" }).textContent = inch;
@@ -422,12 +471,31 @@ button, select, input, .rule-scroll svg { touch-action: manipulation; -webkit-ta
         // Stacked fraction: numerator over a short bar over denominator
         const r = j % 16, g = gcd(r, 16), num = r / g, den = 16 / g;
         const y0 = top + len + 10, bw = String(den).length * 5.6 + 3;
-        el("text", { class: "tf", x, y: y0, "text-anchor": "middle" }).textContent = num;
-        el("line", { class: "fb", x1: x - bw / 2, x2: x + bw / 2, y1: y0 + 2.5, y2: y0 + 2.5 });
-        el("text", { class: "tf", x, y: y0 + 11.5, "text-anchor": "middle" }).textContent = den;
+        const bold = r % 4 === 0 ? " b" : "";
+        el("text", { class: "tf" + bold, x, y: y0, "text-anchor": "middle" }).textContent = num;
+        el("line", { class: "fb" + bold, x1: x - bw / 2, x2: x + bw / 2, y1: y0 + 2.5, y2: y0 + 2.5 });
+        el("text", { class: "tf" + bold, x, y: y0 + 11.5, "text-anchor": "middle" }).textContent = den;
       }
     }
-    el("text", { class: "ut", x: 6, y: bot - 8 }).textContent = "INCHES";
+    el("text", { class: "ut", x: 4, y: top + 76 }).textContent = "IN";
+
+    // Metric scale along the bottom edge
+    el("line", { class: "mid", x1: 0, x2: W, y1: top + 84, y2: top + 84 });
+    const mmN = Math.floor(L + 1e-6);
+    const mmLbl = 10 * s >= 24 ? 10 : 10 * s >= 9 ? 50 : 100;
+    const mm5Lbl = 5 * s >= 30; // label 5s too when roomy
+    for (let i = 0; i <= mmN; i++) {
+      const is10 = i % 10 === 0, is5 = i % 5 === 0;
+      if (!is5 && s < 2.4) continue;
+      if (!is10 && s < 1.4) continue;
+      const x = Math.round(PAD + i * s) + 0.5;
+      const len = is10 ? 18 : is5 ? 12 : 7;
+      el("line", { class: "tk" + (is10 ? " tk-q" : ""), x1: x, x2: x, y1: bot - len, y2: bot });
+      if (i && (i % mmLbl === 0 || (mm5Lbl && is5))) {
+        el("text", { class: is10 ? "tm" : "tm tm5", x, y: bot - (is10 ? 22 : 16), "text-anchor": "middle" }).textContent = i;
+      }
+    }
+    el("text", { class: "ut", x: 4, y: bot - 22 }).textContent = "MM";
 
     // Markers
     flags.forEach((f) => {
@@ -508,7 +576,11 @@ button, select, input, .rule-scroll svg { touch-action: manipulation; -webkit-ta
     markers = markers.filter((m) => m.id !== +b.dataset.id);
     isExample = false; save(); draw();
   });
-  $("clear").onclick = $("clear2").onclick = () => { markers = []; isExample = false; save(); draw(); };
+  $("clear-top").onclick = () => {
+    markers = []; isExample = false; save(); draw();
+    $("expr").value = ""; caret = null; updateCalc();
+    $("val").value = ""; $("err").textContent = "";
+  };
   $("len").onchange = () => { userZoomed = false; save(); draw(); };
   $("zoom").oninput = (e) => { scale = +e.target.value; userZoomed = true; draw(); };
   $("fit").onclick = () => { scale = fitScale(); $("zoom").value = scale; userZoomed = true; draw(); scroll.scrollLeft = 0; };
@@ -526,7 +598,7 @@ button, select, input, .rule-scroll svg { touch-action: manipulation; -webkit-ta
     const x = PAD + mm * geo.s;
     hoverLine.setAttribute("x1", x); hoverLine.setAttribute("x2", x);
     $("readout").innerHTML =
-      `<span>Pointer <b>${trim(mm / MM_PER_IN, 3)}"</b></span><span>≈ <b>${fraction(mm).replace(/ \(.*/, "")}</b></span><span>${coarse ? "Tap" : "Click"} to add a marker here</span>`;
+      `<span>Pointer <b>${trim(mm / MM_PER_IN, 3)}"</b></span><span><b>${trim(mm, 1)} mm</b></span><span>≈ <b>${fraction(mm).replace(/ \(.*/, "")}</b></span><span>${coarse ? "Tap" : "Click"} to add a marker here</span>`;
   });
   svg.addEventListener("pointerleave", () => { hoverLine.setAttribute("x1", -10); hoverLine.setAttribute("x2", -10); });
   svg.addEventListener("click", (e) => {
@@ -715,6 +787,64 @@ button, select, input, .rule-scroll svg { touch-action: manipulation; -webkit-ta
     updateCalc();
     refocus(a + ins.length);
   }
+
+  // ---------- decimal <-> fraction chart ----------
+  let chartDen = 16, hitK = null;
+  function fracText(k, den) {
+    const g = gcd(k, den), n = k / g, d = den / g;
+    return d === 1 ? n + '"' : n + "/" + d + '"';
+  }
+  function renderChart() {
+    const grid = $("cgrid");
+    grid.innerHTML = "";
+    const per = chartDen === 64 ? 16 : 8;
+    let block;
+    for (let k = 1; k <= chartDen; k++) {
+      if ((k - 1) % per === 0) {
+        block = document.createElement("div");
+        block.className = "cblock";
+        block.innerHTML = '<div class="chead"><span>Fraction</span><span>Inch</span><span>mm</span></div>';
+        grid.appendChild(block);
+      }
+      const g = gcd(k, chartDen), d = chartDen / g, inch = k / chartDen;
+      const row = document.createElement("div");
+      row.className = "crow" + (d <= 4 ? " q" : "") + (d === 1 ? " w" : "") + (k === hitK ? " hit" : "");
+      row.innerHTML = `<span class="cf">${fracText(k, chartDen)}</span><span class="cd">${inch.toFixed(4)}</span><span class="cm">${(Math.round(inch * MM_PER_IN * 100 + 1e-7) / 100).toFixed(2)}</span>`;
+      block.appendChild(row);
+    }
+  }
+  function lookup() {
+    const out = $("lookup-out");
+    let t = $("lookup").value.trim().toLowerCase().replace(",", ".");
+    hitK = null;
+    if (!t) { out.textContent = "Type a decimal inch (or mm) to find the nearest fraction."; renderChart(); return; }
+    let isMm = /mm$/.test(t);
+    t = t.replace(/(mm|"|in)$/, "").trim();
+    if (!/^\d*\.?\d+$/.test(t)) { out.textContent = "Enter a number such as 0.62, 1.375 or 15.9mm."; renderChart(); return; }
+    let v = parseFloat(t);
+    if (isMm) v = v / MM_PER_IN;
+    const whole = Math.floor(v), k = Math.round((v - whole) * chartDen);
+    const nearest = whole + k / chartDen;
+    let label;
+    if (k === 0) label = whole + '"';
+    else if (k === chartDen) label = (whole + 1) + '"';
+    else label = (whole ? whole + " " : "") + fracText(k, chartDen);
+    const diff = v - nearest;
+    hitK = k === 0 ? null : k;
+    const src = isMm ? `${trim(v * MM_PER_IN, 3)} mm (${trim(v, 4)}")` : `${trim(v, 4)}"`;
+    const off = Math.abs(diff) < 1e-9 ? "exact" : `${diff > 0 ? "actual is " + trim(diff, 4) + '" over' : "actual is " + trim(-diff, 4) + '" under'}`;
+    out.innerHTML = `${src} ≈ <b>${label}</b> (${trim(nearest, 4)}") · ${off}`;
+    renderChart();
+  }
+  document.querySelectorAll(".chart .seg button").forEach((b) => {
+    b.onclick = () => {
+      chartDen = +b.dataset.den;
+      document.querySelectorAll(".chart .seg button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+      lookup();
+    };
+  });
+  $("lookup").addEventListener("input", lookup);
+  renderChart();
 
   if (coarse) $("hint").textContent = "Swipe to scroll the rule. Tap it to add a marker.";
   updateCalc();
