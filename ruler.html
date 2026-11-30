@@ -1,0 +1,725 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Inch Ruler</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one working column — controls row, the steel rule (scrolls sideways inside its own frame), then the marker list. */
+:root {
+  --bg: #eef0ef;
+  --panel: #ffffff;
+  --fg: #1c2126;
+  --muted: #5f6a72;
+  --line: #d3d8db;
+  --steel: #d9dee1;
+  --steel-edge: #b4bcc1;
+  --tick: #1f2429;
+  --accent: #c2410c;
+  --danger: #b42318;
+  --m1: #c2410c; --m2: #1d5fb8; --m3: #0f7a5a; --m4: #8a3ab9; --m5: #a16207; --m6: #be185d;
+  --f-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15181b; --panel: #1d2125; --fg: #e6eaed; --muted: #95a1a9; --line: #2f353b;
+    --steel: #2b3136; --steel-edge: #3d454c; --tick: #e3e8ec; --accent: #fb923c; --danger: #f87171;
+    --m1: #fb923c; --m2: #60a5fa; --m3: #34d399; --m4: #c084fc; --m5: #facc15; --m6: #f472b6;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #15181b; --panel: #1d2125; --fg: #e6eaed; --muted: #95a1a9; --line: #2f353b;
+  --steel: #2b3136; --steel-edge: #3d454c; --tick: #e3e8ec; --accent: #fb923c; --danger: #f87171;
+  --m1: #fb923c; --m2: #60a5fa; --m3: #34d399; --m4: #c084fc; --m5: #facc15; --m6: #f472b6;
+  color-scheme: dark;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); }
+.wrap {
+  max-width: 1100px; margin: 0 auto;
+  padding-block: 28px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 20px;
+}
+header h1 {
+  font-family: var(--f-display); font-weight: 700; font-size: 2.1rem; letter-spacing: .02em;
+  text-transform: uppercase; margin: 0; line-height: 1; text-wrap: balance;
+}
+header p { margin: 6px 0 0; color: var(--muted); max-width: 62ch; line-height: 1.5; }
+
+.controls {
+  display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: flex-end;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px;
+}
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field label, .eyebrow {
+  font-family: var(--f-display); font-weight: 600; font-size: .8rem; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--muted);
+}
+.entry { display: flex; gap: 8px; flex-wrap: wrap; }
+input[type="text"], select {
+  font: 500 1rem var(--f-mono); color: var(--fg); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 6px; padding: 9px 11px; min-width: 0;
+}
+#val { width: 11ch; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button {
+  font: 600 .95rem var(--f-mono); background: var(--bg); color: var(--muted);
+  border: 0; padding: 9px 14px; cursor: pointer;
+}
+.seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.btn {
+  font: 600 .95rem var(--f-body); border-radius: 6px; padding: 9px 16px; cursor: pointer;
+  border: 1px solid var(--accent); background: var(--accent); color: #fff;
+}
+*, *::before, *::after { box-sizing: border-box; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.ghost { background: transparent; color: var(--fg); border-color: var(--line); }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type="range"] { accent-color: var(--accent); width: 140px; }
+.err { color: var(--danger); font-size: .85rem; min-height: 1.2em; margin: 0; flex-basis: 100%; }
+.err:empty { display: none; }
+
+.rule-frame {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+  padding: 14px 0 10px; display: flex; flex-direction: column; gap: 8px;
+}
+.rule-scroll { overflow-x: auto; padding: 0 16px; }
+.rule-scroll svg { display: block; cursor: crosshair; touch-action: pan-x; }
+.readout {
+  display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 0 16px;
+  font: 400 .85rem var(--f-mono); color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.readout b { color: var(--fg); font-weight: 500; }
+
+svg .body { fill: var(--steel); stroke: var(--steel-edge); }
+svg .tk { stroke: var(--tick); stroke-width: 1; shape-rendering: crispEdges; }
+svg .tl { fill: var(--tick); font: 600 14px var(--f-mono); }
+svg .tf { fill: var(--tick); font: 500 9.5px var(--f-mono); }
+svg .fb { stroke: var(--tick); stroke-width: .9; }
+svg .ut { fill: var(--muted); font: 600 11px var(--f-display); letter-spacing: .12em; }
+svg .mid { stroke: var(--steel-edge); stroke-dasharray: 2 3; }
+svg .hover { stroke: var(--muted); stroke-dasharray: 3 3; pointer-events: none; }
+svg .flagtxt { fill: #fff; font: 600 12px var(--f-mono); }
+
+.list { display: flex; flex-direction: column; gap: 10px; }
+.list-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.list-head h2 { font-family: var(--f-display); font-weight: 600; font-size: 1.3rem; text-transform: uppercase; letter-spacing: .04em; margin: 0; }
+.note { color: var(--muted); font-size: .85rem; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+th { font-family: var(--f-display); font-weight: 600; font-size: .8rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+td.mono { font-family: var(--f-mono); font-size: .92rem; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 8px; vertical-align: 0; }
+.rm { background: none; border: 0; color: var(--muted); cursor: pointer; font: 500 .85rem var(--f-body); padding: 4px 6px; border-radius: 4px; }
+.rm:hover { color: var(--danger); }
+.calc {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px 28px; align-items: start;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px;
+}
+.calc-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.calc h2 { font-family: var(--f-display); font-weight: 600; font-size: 1.3rem; text-transform: uppercase; letter-spacing: .04em; margin: 0; }
+.calc .note { margin: 0 0 6px; line-height: 1.5; }
+.calc code { font-family: var(--f-mono); font-size: .85em; background: var(--bg); padding: 1px 5px; border-radius: 4px; }
+#expr { font-size: 1.15rem; width: 100%; }
+.result { padding: 6px 0 4px; min-height: 64px; }
+.res-big { font: 600 2rem var(--f-mono); letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.res-sub { font: 400 .9rem var(--f-mono); color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.keypad { display: grid; grid-template-columns: repeat(4, 52px); gap: 6px; }
+.keypad button {
+  height: 46px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--fg);
+  font: 500 1.05rem var(--f-mono); cursor: pointer;
+}
+.keypad button.op { color: var(--accent); font-weight: 600; }
+.keypad button.eq { background: var(--accent); border-color: var(--accent); color: #fff; }
+.keypad button:active { transform: translateY(1px); }
+@media (max-width: 640px) {
+  .calc { grid-template-columns: 1fr; }
+  .keypad { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* Touch: no double-tap zoom on controls, bigger targets */
+button, select, input, .rule-scroll svg { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.res-big { overflow-wrap: anywhere; }
+@media (pointer: coarse) {
+  .seg button { padding: 11px 16px; }
+  .btn { padding: 11px 18px; }
+  .rm { min-height: 40px; padding: 8px 12px; }
+  input[type="range"] { height: 32px; }
+}
+@media (max-width: 640px) {
+  .wrap { padding-block: 18px 36px; gap: 16px; }
+  header h1 { font-size: 1.8rem; }
+  .controls { padding: 14px; }
+  .controls .field { flex: 1 1 100%; }
+  #val { flex: 1 1 8ch; width: auto; }
+  .entry .btn[type="submit"] { flex: 1 1 100%; }
+  #len { width: 100%; }
+  input[type="range"] { flex: 1; width: auto; }
+  .rule-scroll { padding: 0 12px; }
+  .readout { padding: 0 12px; }
+  .calc-main .entry .btn { flex: 1 1 0; }
+  /* Marker table becomes stacked cards */
+  .table-wrap { overflow: visible; background: none; border: 0; }
+  table, tbody, tr, td { display: block; }
+  thead { display: none; }
+  tbody { display: flex; flex-direction: column; gap: 8px; }
+  tr {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px;
+  }
+  td { border: 0; padding: 0; white-space: normal; min-width: 0; overflow-wrap: anywhere; }
+  td[data-label]::before {
+    content: attr(data-label); display: block; margin-bottom: 2px;
+    font: 600 .72rem var(--f-display); letter-spacing: .1em; text-transform: uppercase; color: var(--muted);
+  }
+  td:first-child { grid-column: 1 / -1; font-size: 1.05rem; }
+  td:last-child { grid-column: 1 / -1; display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+  td.empty { grid-column: 1 / -1; }
+}
+.mobile-only { display: none; }
+@media (max-width: 640px) {
+  .list { display: none; }
+  .mobile-only { display: flex; }
+  .rule-actions { padding: 0 12px; justify-content: flex-end; }
+}
+.off { color: var(--danger); font-size: .8rem; margin-right: 6px; }
+.empty { padding: 22px 14px; color: var(--muted); text-align: center; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Inch Ruler</h1>
+  </header>
+
+  <form class="controls" id="form" autocomplete="off">
+    <div class="field">
+      <label for="val">Value</label>
+      <div class="entry">
+        <input type="text" id="val" inputmode="decimal" placeholder="e.g. 42.5" aria-describedby="err">
+        <div class="seg" role="group" aria-label="Unit">
+          <button type="button" id="u-mm" aria-pressed="true">mm</button>
+          <button type="button" id="u-in" aria-pressed="false">in</button>
+        </div>
+        <button class="btn" type="submit">Add to ruler</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="len">Ruler length</label>
+      <select id="len">
+        <option value="1">1 in</option>
+        <option value="2">2 in</option>
+        <option value="6" selected>6 in</option>
+        <option value="12">12 in</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="zoom">Zoom</label>
+      <div class="entry" style="align-items:center">
+        <input type="range" id="zoom" min="1.2" max="26" step="0.1" value="4">
+        <button class="btn ghost" type="button" id="fit">Fit</button>
+      </div>
+    </div>
+    <p class="err" id="err" role="alert"></p>
+  </form>
+
+  <section class="rule-frame" aria-label="Ruler">
+    <div class="rule-scroll" id="scroll"><svg id="svg" role="img" aria-label="Ruler with markers"></svg></div>
+    <div class="readout" id="readout"><span id="hint">Point at the rule to read a position. Click to add a marker.</span></div>
+    <div class="mobile-only rule-actions"><button class="btn ghost" type="button" id="clear2">Clear markers</button></div>
+  </section>
+
+  <section class="calc" aria-labelledby="calc-h">
+    <div class="calc-main">
+      <h2 id="calc-h">Fraction calculator</h2>
+      <p class="note">Values in inches. Write mixed numbers with a space, like <code>1 1/2</code>. Use + − × ÷ and brackets.</p>
+      <label class="eyebrow" for="expr">Expression</label>
+      <input type="text" id="expr" value="1 1/2 + 3/8" spellcheck="false" autocomplete="off" aria-describedby="calc-err">
+      <div class="result" aria-live="polite">
+        <div class="res-big" id="res-big">—</div>
+        <div class="res-sub" id="res-sub"></div>
+        <p class="err" id="calc-err"></p>
+      </div>
+      <div class="entry">
+        <button class="btn" type="button" id="calc-add">Add result to ruler</button>
+        <button class="btn ghost" type="button" id="calc-use">Use result</button>
+      </div>
+    </div>
+    <div class="keypad" id="keypad" aria-label="Calculator keys"></div>
+  </section>
+
+  <section class="list">
+    <div class="list-head">
+      <h2>Markers</h2>
+      <span class="note" id="note"></span>
+      <button class="btn ghost" type="button" id="clear">Clear all</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Entered</th><th>Millimetres</th><th>Decimal inch</th><th>Nearest fraction</th><th>Gap from previous</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  const MM_PER_IN = 25.4;
+  const COLORS = ["--m1", "--m2", "--m3", "--m4", "--m5", "--m6"];
+  const PAD = 24;
+  const $ = (id) => document.getElementById(id);
+  const svg = $("svg"), scroll = $("scroll");
+  const NS = "http://www.w3.org/2000/svg";
+
+  let unit = "mm";
+  let scale = 4;          // px per mm
+  let userZoomed = false;
+  let nextId = 1;
+  let isExample = true;
+  let markers = [
+    { id: nextId++, mm: 42, unit: "mm", raw: "42" },
+    { id: nextId++, mm: 2.375 * MM_PER_IN, unit: "in", raw: "2.375" },
+    { id: nextId++, mm: 95.5, unit: "mm", raw: "95.5" },
+  ];
+  markers.forEach((m, i) => (m.color = COLORS[i % COLORS.length]));
+
+  // Restore saved markers for this viewer, if any.
+  try {
+    const saved = JSON.parse(localStorage.getItem("dsr-markers") || "null");
+    if (saved && Array.isArray(saved.markers)) {
+      markers = saved.markers.filter((m) => isFinite(m.mm));
+      nextId = markers.reduce((a, m) => Math.max(a, m.id), 0) + 1;
+      isExample = false;
+      if (saved.unit === "in") setUnit("in");
+      if (["1", "2", "6", "12"].includes(saved.len)) $("len").value = saved.len;
+    }
+  } catch (e) {}
+
+  function save() {
+    try { localStorage.setItem("dsr-markers", JSON.stringify({ markers, unit, len: $("len").value })); } catch (e) {}
+  }
+
+  // ---------- formatting ----------
+  const trim = (n, d) => Number(n.toFixed(d)).toString();
+  const fmtMm = (mm) => trim(mm, 2) + " mm";
+  const fmtIn = (mm) => trim(mm / MM_PER_IN, 4) + '"';
+  function gcd(a, b) { return b ? gcd(b, a % b) : a; }
+  function fraction(mm) {
+    const inch = mm / MM_PER_IN;
+    const n = Math.round(inch * 64);
+    const whole = Math.floor(n / 64), rem = n % 64;
+    const err = inch - n / 64;
+    let s;
+    if (rem === 0) s = whole + '"';
+    else { const g = gcd(rem, 64); s = (whole ? whole + " " : "") + rem / g + "/" + 64 / g + '"'; }
+    if (Math.abs(err) > 1e-6) s += " (" + (err > 0 ? "+" : "−") + trim(Math.abs(err), 4) + ")";
+    return s;
+  }
+  const label = (m) => (m.unit === "mm" ? trim(m.mm, 2) + " mm" : trim(m.mm / MM_PER_IN, 4) + '"');
+
+  // ---------- parsing ----------
+  function parse(text) {
+    let t = text.trim().toLowerCase().replace(",", ".");
+    let u = unit;
+    if (/(mm|millimet(er|re)s?)$/.test(t)) { u = "mm"; t = t.replace(/(mm|millimet(er|re)s?)$/, "").trim(); }
+    else if (/("|in|inch|inches)$/.test(t)) { u = "in"; t = t.replace(/("|in|inch|inches)$/, "").trim(); }
+    let v;
+    const mixed = t.match(/^(\d+)[\s-]+(\d+)\/(\d+)$/);
+    const frac = t.match(/^(\d+)\/(\d+)$/);
+    if (mixed) v = +mixed[1] + mixed[2] / mixed[3];
+    else if (frac) v = frac[1] / frac[2];
+    else if (/^\d*\.?\d+$/.test(t)) v = parseFloat(t);
+    if (v === undefined || !isFinite(v)) return { error: "Enter a number such as 42.5, 1.375 or 1 3/8." };
+    if (v <= 0) return { error: "Enter a length greater than zero." };
+    const mm = u === "mm" ? v : v * MM_PER_IN;
+    if (mm > 5000) return { error: "That is longer than this ruler shows (up to 5000 mm / 196 in)." };
+    return { mm, unit: u, raw: trim(v, 4) };
+  }
+
+  // ---------- ruler length / zoom ----------
+  const LENGTHS = [1, 2, 6, 12]; // inches
+  function rulerLength() { return +$("len").value * MM_PER_IN; }
+  const onScale = (m) => m.mm <= rulerLength() + 1e-6;
+  // Step the ruler up to the smallest length that holds this value.
+  function fitLengthTo(mm) {
+    if (mm <= rulerLength() + 1e-6) return;
+    const next = LENGTHS.find((l) => l * MM_PER_IN >= mm - 1e-6);
+    $("len").value = next || 12;
+    userZoomed = false;
+  }
+  function fitScale() {
+    const avail = scroll.clientWidth - 32 - PAD * 2;
+    return Math.min(26, Math.max(1.2, avail / rulerLength()));
+  }
+  // Default view: fit the width, but on phones keep at least quarter-inch labels readable and let the rule scroll.
+  const narrow = window.matchMedia("(max-width: 700px)");
+  const coarse = window.matchMedia("(pointer: coarse)").matches;
+  function defaultScale() {
+    const f = fitScale();
+    return narrow.matches ? Math.max(f, 4.6) : f;
+  }
+
+  // ---------- drawing ----------
+  function el(tag, attrs, parent) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    (parent || svg).appendChild(e);
+    return e;
+  }
+  let geo = {};
+  function draw() {
+    if (!userZoomed) { scale = defaultScale(); $("zoom").value = scale; }
+    const L = rulerLength(), s = scale;
+    const W = Math.ceil(PAD * 2 + L * s);
+    const css = getComputedStyle(document.documentElement);
+
+    // Flag placement: greedy rows so labels never overlap.
+    const sorted = markers.filter(onScale).sort((a, b) => a.mm - b.mm);
+    const rows = [];
+    const flags = sorted.map((m) => {
+      const x = PAD + m.mm * s, text = label(m), w = text.length * 7.4 + 16;
+      let left = x - 1;
+      if (left + w > W - 2) left = x - w + 1;
+      let r = rows.findIndex((right) => right + 6 < left);
+      if (r === -1) { r = rows.length; rows.push(0); }
+      rows[r] = left + w;
+      return { m, x, text, w, left, r };
+    });
+    const bandH = Math.max(1, rows.length) * 26 + 6;
+    const top = bandH, H_R = 92, bot = top + H_R, H = bot + 6;
+    geo = { top, bot, s, L };
+
+    svg.innerHTML = "";
+    svg.setAttribute("width", W);
+    svg.setAttribute("height", H);
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+
+    el("rect", { class: "body", x: 0.5, y: top + 0.5, width: W - 1, height: H_R - 1, rx: 4 });
+    // Imperial scale, 1/16" graduations hanging from the top edge
+    const sixteenths = Math.floor((L / MM_PER_IN) * 16 + 1e-6);
+    const px16 = (MM_PER_IN * s) / 16;
+    // Finest division that gets a printed fraction. Stacked fractions need ~15px between labels.
+    const MIN = 15;
+    const lblDiv = px16 >= MIN ? 1 : px16 * 2 >= MIN ? 2 : px16 * 4 >= MIN ? 4 : px16 * 8 >= MIN ? 8 : 16;
+    const inStep = MM_PER_IN * s >= 20 ? 1 : MM_PER_IN * s >= 9 ? 2 : 5;
+    for (let j = 0; j <= sixteenths; j++) {
+      let len;
+      if (j % 16 === 0) len = 44; else if (j % 8 === 0) len = 32; else if (j % 4 === 0) len = 24; else if (j % 2 === 0) len = 17; else len = 11;
+      if (j % 2 && px16 < 3) continue;
+      if (j % 4 && px16 * 2 < 3) continue;
+      if (j % 8 && px16 * 4 < 3) continue;
+      const x = Math.round(PAD + (j / 16) * MM_PER_IN * s) + 0.5;
+      el("line", { class: "tk", x1: x, x2: x, y1: top, y2: top + len });
+      if (j % 16 === 0) {
+        const inch = j / 16;
+        if (inch && inch % inStep === 0) el("text", { class: "tl", x, y: top + len + 17, "text-anchor": "middle" }).textContent = inch;
+      } else if (j % lblDiv === 0) {
+        // Stacked fraction: numerator over a short bar over denominator
+        const r = j % 16, g = gcd(r, 16), num = r / g, den = 16 / g;
+        const y0 = top + len + 10, bw = String(den).length * 5.6 + 3;
+        el("text", { class: "tf", x, y: y0, "text-anchor": "middle" }).textContent = num;
+        el("line", { class: "fb", x1: x - bw / 2, x2: x + bw / 2, y1: y0 + 2.5, y2: y0 + 2.5 });
+        el("text", { class: "tf", x, y: y0 + 11.5, "text-anchor": "middle" }).textContent = den;
+      }
+    }
+    el("text", { class: "ut", x: 6, y: bot - 8 }).textContent = "INCHES";
+
+    // Markers
+    flags.forEach((f) => {
+      const color = css.getPropertyValue(f.m.color).trim();
+      const g = el("g", { "data-id": f.m.id });
+      const fy = f.r * 26 + 4;
+      el("line", { x1: f.x, x2: f.x, y1: fy + 20, y2: bot, stroke: color, "stroke-width": 2 }, g);
+      el("rect", { x: f.left, y: fy, width: f.w, height: 20, rx: 3, fill: color }, g);
+      el("text", { class: "flagtxt", x: f.left + 8, y: fy + 14 }, g).textContent = f.text;
+      el("path", { d: `M${f.x - 5} ${bot} L${f.x + 5} ${bot} L${f.x} ${bot - 7}Z`, fill: color }, g);
+      el("path", { d: `M${f.x - 5} ${top} L${f.x + 5} ${top} L${f.x} ${top + 7}Z`, fill: color }, g);
+    });
+
+    hoverLine = el("line", { class: "hover", x1: -10, x2: -10, y1: top, y2: bot });
+    renderTable();
+  }
+
+  // ---------- table ----------
+  function renderTable() {
+    const tb = $("rows");
+    $("note").textContent = isExample && markers.length ? "Showing example values. Clear them to start fresh." : "";
+    if (!markers.length) {
+      tb.innerHTML = '<tr><td colspan="6" class="empty">No markers yet. Type a value above or click the rule.</td></tr>';
+      return;
+    }
+    const sorted = markers.slice().sort((a, b) => a.mm - b.mm);
+    tb.innerHTML = "";
+    sorted.forEach((m, i) => {
+      const prev = sorted[i - 1];
+      const gap = prev ? `${fmtMm(m.mm - prev.mm)} · ${fmtIn(m.mm - prev.mm)}` : "—";
+      const tr = document.createElement("tr");
+      tr.innerHTML =
+        `<td class="mono" data-label="Entered"><span class="sw" style="background:var(${m.color})"></span>${m.raw} ${m.unit === "mm" ? "mm" : "in"}</td>` +
+        `<td class="mono" data-label="Millimetres">${trim(m.mm, 3)}</td>` +
+        `<td class="mono" data-label="Decimal inch">${trim(m.mm / MM_PER_IN, 4)}</td>` +
+        `<td class="mono" data-label="Nearest fraction">${fraction(m.mm)}</td>` +
+        `<td class="mono" data-label="Gap from previous">${gap}</td>` +
+        `<td>${onScale(m) ? "" : '<span class="off">Past end of ruler</span> '}<button class="rm" type="button" data-id="${m.id}" aria-label="Remove ${label(m)}">Remove</button></td>`;
+      tb.appendChild(tr);
+    });
+  }
+
+  // ---------- actions ----------
+  function add(mm, u, raw) {
+    if (isExample) { markers = []; isExample = false; }
+    const used = new Set(markers.map((m) => m.color));
+    const color = COLORS.find((c) => !used.has(c)) || COLORS[markers.length % COLORS.length];
+    markers.push({ id: nextId++, mm, unit: u, raw, color });
+    fitLengthTo(mm);
+    save(); draw();
+    const x = PAD + mm * scale;
+    if (x < scroll.scrollLeft || x > scroll.scrollLeft + scroll.clientWidth - 40) scroll.scrollLeft = x - scroll.clientWidth / 2;
+  }
+
+  function setUnit(u) {
+    unit = u;
+    $("u-mm").setAttribute("aria-pressed", u === "mm");
+    $("u-in").setAttribute("aria-pressed", u === "in");
+    $("val").placeholder = u === "mm" ? "e.g. 42.5" : "e.g. 1.375";
+  }
+  $("u-mm").onclick = () => { setUnit("mm"); save(); };
+  $("u-in").onclick = () => { setUnit("in"); save(); };
+
+  $("form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const r = parse($("val").value);
+    if (r.error) { $("err").textContent = r.error; return; }
+    $("err").textContent = "";
+    add(r.mm, r.unit, r.raw);
+    $("val").value = "";
+    $("val").focus();
+  });
+  $("val").addEventListener("input", () => ($("err").textContent = ""));
+
+  $("rows").addEventListener("click", (e) => {
+    const b = e.target.closest(".rm");
+    if (!b) return;
+    markers = markers.filter((m) => m.id !== +b.dataset.id);
+    isExample = false; save(); draw();
+  });
+  $("clear").onclick = $("clear2").onclick = () => { markers = []; isExample = false; save(); draw(); };
+  $("len").onchange = () => { userZoomed = false; save(); draw(); };
+  $("zoom").oninput = (e) => { scale = +e.target.value; userZoomed = true; draw(); };
+  $("fit").onclick = () => { scale = fitScale(); $("zoom").value = scale; userZoomed = true; draw(); scroll.scrollLeft = 0; };
+
+  // ---------- hover readout + click to add ----------
+  let hoverLine;
+  function posFromEvent(e) {
+    const r = svg.getBoundingClientRect();
+    const mm = (e.clientX - r.left - PAD) / geo.s;
+    return mm >= 0 && mm <= geo.L ? mm : null;
+  }
+  svg.addEventListener("pointermove", (e) => {
+    const mm = posFromEvent(e);
+    if (mm === null) { hoverLine.setAttribute("x1", -10); hoverLine.setAttribute("x2", -10); return; }
+    const x = PAD + mm * geo.s;
+    hoverLine.setAttribute("x1", x); hoverLine.setAttribute("x2", x);
+    $("readout").innerHTML =
+      `<span>Pointer <b>${trim(mm / MM_PER_IN, 3)}"</b></span><span>≈ <b>${fraction(mm).replace(/ \(.*/, "")}</b></span><span>${coarse ? "Tap" : "Click"} to add a marker here</span>`;
+  });
+  svg.addEventListener("pointerleave", () => { hoverLine.setAttribute("x1", -10); hoverLine.setAttribute("x2", -10); });
+  svg.addEventListener("click", (e) => {
+    const mm = posFromEvent(e);
+    if (mm === null || mm <= 0) return;
+    if (unit === "mm") { const v = Math.round(mm * 2) / 2; add(v, "mm", trim(v, 1)); }
+    else { const v = Math.round((mm / MM_PER_IN) * 64) / 64; add(v * MM_PER_IN, "in", trim(v, 4)); }
+  });
+
+  let rt;
+  window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (!userZoomed) draw(); }, 120); });
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", draw);
+  new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+  // ---------- fraction calculator (exact rational arithmetic) ----------
+  function R(n, d) {
+    if (d === 0) throw new Error("Can't divide by zero.");
+    if (d < 0) { n = -n; d = -d; }
+    const g = gcd(Math.abs(n), d) || 1;
+    return { n: n / g, d: d / g };
+  }
+  const radd = (a, b) => R(a.n * b.d + b.n * a.d, a.d * b.d);
+  const rsub = (a, b) => R(a.n * b.d - b.n * a.d, a.d * b.d);
+  const rmul = (a, b) => R(a.n * b.n, a.d * b.d);
+  const rdiv = (a, b) => { if (b.n === 0) throw new Error("Can't divide by zero."); return R(a.n * b.d, a.d * b.n); };
+  function fromDecimal(str) {
+    const [i, f = ""] = str.split(".");
+    const d = Math.pow(10, f.length);
+    return R(parseInt((i || "0") + f, 10), d);
+  }
+
+  function tokenize(src) {
+    const s = src.replace(/[×xX*]/g, "*").replace(/÷/g, "/").replace(/[−–—]/g, "-").replace(/["”]|in\b/g, " ");
+    const re = /^\s*(?:(\d+)\s+(\d+)\s*\/\s*(\d+)|(\d*\.\d+|\d+\.?)|([-+*/()]))/;
+    const toks = [];
+    let rest = s;
+    while (rest.trim().length) {
+      const m = rest.match(re);
+      if (!m) throw new Error(`I don't understand “${rest.trim()[0]}”.`);
+      if (m[1] !== undefined) toks.push({ t: "num", v: radd(R(+m[1], 1), R(+m[2], +m[3])) });
+      else if (m[4] !== undefined) toks.push({ t: "num", v: fromDecimal(m[4]) });
+      else toks.push({ t: m[5] });
+      rest = rest.slice(m[0].length);
+    }
+    return toks;
+  }
+
+  function evaluate(src) {
+    const toks = tokenize(src);
+    if (!toks.length) return null;
+    let p = 0;
+    const peek = () => toks[p] && toks[p].t;
+    function expr() {
+      let v = term();
+      while (peek() === "+" || peek() === "-") { const op = toks[p++].t; const r = term(); v = op === "+" ? radd(v, r) : rsub(v, r); }
+      return v;
+    }
+    function term() {
+      let v = unary();
+      while (peek() === "*" || peek() === "/") { const op = toks[p++].t; const r = unary(); v = op === "*" ? rmul(v, r) : rdiv(v, r); }
+      return v;
+    }
+    function unary() {
+      if (peek() === "-") { p++; const v = unary(); return R(-v.n, v.d); }
+      if (peek() === "+") { p++; return unary(); }
+      return atom();
+    }
+    function atom() {
+      const t = toks[p];
+      if (!t) throw new Error("The expression ends too early.");
+      if (t.t === "num") { p++; return t.v; }
+      if (t.t === "(") {
+        p++; const v = expr();
+        if (peek() !== ")") throw new Error("A closing bracket is missing.");
+        p++; return v;
+      }
+      throw new Error(`Unexpected “${t.t}”.`);
+    }
+    const v = expr();
+    if (p < toks.length) throw new Error(`Unexpected “${toks[p].t === "num" ? "number" : toks[p].t}”.`);
+    if (!isFinite(v.n) || !isFinite(v.d) || Math.abs(v.n) > 1e12 || v.d > 1e12) throw new Error("That number is too large to work with.");
+    return v;
+  }
+
+  function mixed(r) {
+    const neg = r.n < 0, a = Math.abs(r.n);
+    const whole = Math.floor(a / r.d), rem = a % r.d;
+    let s = rem === 0 ? String(whole) : (whole ? whole + " " : "") + rem + "/" + r.d;
+    return (neg ? "−" : "") + s;
+  }
+
+  let calcResult = null;
+  function updateCalc() {
+    const src = $("expr").value;
+    $("calc-err").textContent = "";
+    try {
+      calcResult = evaluate(src);
+    } catch (e) {
+      calcResult = null;
+      $("calc-err").textContent = e.message;
+    }
+    if (!calcResult) {
+      $("res-big").textContent = "—"; $("res-sub").textContent = "";
+    } else {
+      const dec = calcResult.n / calcResult.d, mm = dec * MM_PER_IN;
+      $("res-big").textContent = mixed(calcResult) + '"';
+      let sub = `${trim(dec, 4)}" · ${trim(mm, 2)} mm`;
+      if (64 % calcResult.d !== 0 && dec > 0) sub += ` · nearest 1/64: ${fraction(mm).replace(/ \(.*/, "")}`;
+      $("res-sub").textContent = sub;
+    }
+    const ok = calcResult && calcResult.n > 0;
+    $("calc-add").disabled = !ok;
+    $("calc-add").title = ok ? "" : "Only positive lengths can go on the ruler.";
+    $("calc-use").disabled = !calcResult;
+  }
+
+  function addCalcResult() {
+    if (!calcResult || calcResult.n <= 0) return;
+    const inch = calcResult.n / calcResult.d;
+    if (inch * MM_PER_IN > 5000) { $("calc-err").textContent = "That is longer than this page can mark."; return; }
+    add(inch * MM_PER_IN, "in", mixed(calcResult));
+  }
+  function useResult() {
+    if (!calcResult) return;
+    $("expr").value = mixed(calcResult).replace("−", "-");
+    updateCalc();
+    refocus($("expr").value.length);
+  }
+
+  $("expr").addEventListener("input", updateCalc);
+  $("expr").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addCalcResult(); } });
+  $("calc-add").onclick = addCalcResult;
+  $("calc-use").onclick = useResult;
+
+  // Keypad
+  const KEYS = [
+    ["7", "8", "9", "÷"], ["4", "5", "6", "×"], ["1", "2", "3", "−"],
+    ["0", "/", "space", "+"], ["(", ")", "⌫", "C"],
+  ];
+  const kp = $("keypad");
+  KEYS.flat().forEach((k) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = k === "space" ? "␣" : k === "/" ? "a/b" : k;
+    b.setAttribute("aria-label", { space: "Space (mixed number)", "/": "Fraction bar", "⌫": "Backspace", C: "Clear", "÷": "Divide", "×": "Multiply", "−": "Minus", "+": "Plus" }[k] || k);
+    if ("÷×−+".includes(k)) b.className = "op";
+    if (k === "/" ) b.style.fontSize = ".85rem";
+    b.onclick = () => keyPress(k);
+    kp.appendChild(b);
+  });
+  const eq = document.createElement("button");
+  eq.type = "button"; eq.className = "eq"; eq.textContent = "=";
+  eq.setAttribute("aria-label", "Replace expression with result");
+  eq.style.gridColumn = "1 / -1";
+  eq.onclick = useResult;
+  kp.appendChild(eq);
+
+  // Remember the caret ourselves so keypad taps work without focusing the field
+  // (focusing it on a phone would open the on-screen keyboard over the keypad).
+  let caret = null;
+  const exprEl = $("expr");
+  const saveCaret = () => { caret = { a: exprEl.selectionStart, b: exprEl.selectionEnd }; };
+  ["keyup", "click", "select", "input"].forEach((ev) => exprEl.addEventListener(ev, saveCaret));
+  function refocus(pos) {
+    caret = { a: pos, b: pos };
+    if (!coarse) { exprEl.focus(); exprEl.setSelectionRange(pos, pos); }
+  }
+
+  function keyPress(k) {
+    const v = exprEl.value;
+    let a = caret ? Math.min(caret.a, v.length) : v.length;
+    let b = caret ? Math.min(caret.b, v.length) : v.length;
+    if (k === "C") { exprEl.value = ""; updateCalc(); refocus(0); return; }
+    if (k === "⌫") {
+      if (a === b && a > 0) {
+        a--;
+        while (a > 0 && v[a] === " " && v[a - 1] === " ") a--; // drop padded spaces together
+      }
+      exprEl.value = v.slice(0, a) + v.slice(b);
+      updateCalc(); refocus(a); return;
+    }
+    let ins = k;
+    if (k === "space") ins = " ";
+    else if ("÷×−+".includes(k)) ins = " " + k + " ";
+    exprEl.value = v.slice(0, a) + ins + v.slice(b);
+    updateCalc();
+    refocus(a + ins.length);
+  }
+
+  if (coarse) $("hint").textContent = "Swipe to scroll the rule. Tap it to add a marker.";
+  updateCalc();
+  draw();
+})();
+</script>
+
+</body></html>
