@@ -1,0 +1,14 @@
+{
+  "id": "inch-ruler",
+  "name": "Inch Ruler",
+  "short_name": "Inch Ruler",
+  "description": "Inch and mm ruler with a fraction calculator and decimal-to-fraction chart and a level.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eef0ef",
+  "theme_color": "#1c2126",
+  "icons": [
+    { "src": "ruler.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
